@@ -1,0 +1,21 @@
+[client]
+remote_addr = "rhole.distill.fun:443"
+
+[client.transport]
+type = "websocket"
+
+[client.transport.tcp]
+# rhole's socks5 implementation sends the target hostname to the proxy.
+# This provides remote DNS resolution, equivalent to socks5h.
+proxy = "socks5://USERNAME:PASSWORD@10.216.53.17:28083"
+
+[client.transport.websocket]
+tls = true
+
+[client.transport.tls]
+hostname = "rhole.distill.fun"
+
+[client.services.memory_hermes_test]
+token = "REPLACE_WITH_EXISTING_SERVER_TOKEN"
+# Container port 8647 is published as host port 18649.
+local_addr = "memory-hermes-test:8647"

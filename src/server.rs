@@ -415,7 +415,7 @@ where
 
         // Cache some data channels for later use
         let pool_size = match service.service_type {
-            ServiceType::Tcp => TCP_POOL_SIZE,
+            ServiceType::Tcp => service.tcp_pool_size.unwrap_or(TCP_POOL_SIZE),
             ServiceType::Udp => UDP_POOL_SIZE,
         };
 
@@ -711,4 +711,37 @@ async fn run_udp_connection_pool<T: Transport>(
     debug!("UDP pool dropped");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn zero_tcp_pool_creates_data_channels_only_for_visitors() -> Result<()> {
+        let listener = TcpListener::bind("127.0.0.1:0").await?;
+        let mut peer = TcpStream::connect(listener.local_addr()?).await?;
+        let (control, _) = listener.accept().await?;
+        let reservation = TcpListener::bind("127.0.0.1:0").await?;
+        let addr = reservation.local_addr()?;
+        drop(reservation);
+        let service: ServerServiceConfig = toml::from_str(&format!(
+            "bind_addr = \"{}\"\ntoken = \"test\"\ntcp_pool_size = 0\n",
+            addr
+        ))?;
+        let handle = ControlChannelHandle::<TcpTransport>::new(control, service, 0);
+
+        let mut byte = [0u8];
+        assert!(time::timeout(Duration::from_millis(150), peer.read_exact(&mut byte))
+            .await
+            .is_err(), "Idle data connections must not be pre-created");
+
+        let _visitor = TcpStream::connect(addr).await?;
+        let expected = bincode::serialize(&ControlChannelCmd::CreateDataChannel)?;
+        let mut command = vec![0; expected.len()];
+        time::timeout(Duration::from_secs(2), peer.read_exact(&mut command)).await??;
+        assert_eq!(command, expected, "A visitor must request a fresh data channel");
+        drop(handle);
+        Ok(())
+    }
 }

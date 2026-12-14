@@ -93,7 +93,7 @@ fn default_service_type() -> ServiceType {
 }
 
 /// Per service config
-/// All Option are optional in configuration but must be Some value in runtime
+/// Optional fields may fall back to server or transport defaults.
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct ServerServiceConfig {
@@ -104,6 +104,9 @@ pub struct ServerServiceConfig {
     pub bind_addr: String,
     pub token: Option<MaskedString>,
     pub nodelay: Option<bool>,
+    /// Pre-created TCP data channels; zero connects only when visitors arrive.
+    /// Defaults to eight when omitted.
+    pub tcp_pool_size: Option<usize>,
 }
 
 impl ServerServiceConfig {

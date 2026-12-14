@@ -1,0 +1,29 @@
+name: rhole-memory-hermes-test
+
+services:
+  client:
+    image: rhole:v0.5.0-17-ga292f7e-dirty
+    pull_policy: never
+    container_name: rhole-memory-hermes-test
+    command: ["-c", "/etc/rhole/client.toml"]
+    restart: unless-stopped
+    environment:
+      RUST_LOG: info
+    # rhole performs a local DNS preflight before handing the hostname to SOCKS5.
+    # Application network DNS currently cannot resolve public names.
+    extra_hosts:
+      - "rhole.distill.fun:120.53.27.145"
+    volumes:
+      - ./client.toml:/etc/rhole/client.toml:ro
+    networks:
+      - application
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  application:
+    external: true
+    name: memory-hermes-test_default

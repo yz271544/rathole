@@ -8,6 +8,12 @@ type = "websocket"
 [server.transport.websocket]
 tls = false
 
-[server.services.my_python_http]
+[server.services.memory_hermes_test]
 token = "REPLACE_WITH_EXISTING_SERVER_TOKEN"
 bind_addr = "0.0.0.0:15202"
+tcp_pool_size = 0
+
+[server.services.memory_pg_ripple_http]
+token = "REPLACE_WITH_SEPARATE_PG_RIPPLE_TOKEN"
+bind_addr = "0.0.0.0:15203"
+tcp_pool_size = 0
