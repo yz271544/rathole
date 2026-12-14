@@ -1588,7 +1588,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rathole"
+name = "rhole"
 version = "0.5.0"
 dependencies = [
  "anyhow",

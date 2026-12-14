@@ -1,0 +1,24 @@
+name: rhole-server
+
+services:
+  server:
+    image: rhole:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    container_name: rhole-server
+    command: ["-s", "/etc/rhole/server.toml"]
+    restart: unless-stopped
+    environment:
+      RUST_LOG: ${RUST_LOG:-info}
+    volumes:
+      - ./server.toml:/etc/rhole/server.toml:ro
+    networks:
+      - nginx
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  nginx:
+    external: true
+    name: nginx-443_default

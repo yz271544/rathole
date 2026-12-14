@@ -1,0 +1,14 @@
+# Client side of the docker-compose setup.
+#
+# `remote_addr` points at the `server` service of the compose network.
+# `local_addr` is the service the tunnelled traffic is forwarded to — by
+# default a service running on the Docker host (see extra_hosts in
+# docker-compose.yml). Traffic enters the tunnel at the server side, e.g.
+# `curl http://localhost:5202/`.
+
+[client]
+remote_addr = "server:2333"
+default_token = "123"
+
+[client.services.foo1]
+local_addr = "host.docker.internal:80"

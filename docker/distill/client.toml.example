@@ -1,0 +1,17 @@
+# Replace token with the existing remote server's my_python_http token.
+# Set local_addr to the HTTP service on the client machine.
+[client]
+remote_addr = "rhole.distill.fun:443"
+
+[client.transport]
+type = "websocket"
+
+[client.transport.websocket]
+tls = true
+
+[client.transport.tls]
+hostname = "rhole.distill.fun"
+
+[client.services.my_python_http]
+token = "REPLACE_WITH_EXISTING_SERVER_TOKEN"
+local_addr = "127.0.0.1:8080"

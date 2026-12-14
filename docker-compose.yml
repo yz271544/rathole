@@ -1,0 +1,80 @@
+# docker-compose.yml — build & run rhole (binary name inside the image: `rhole`)
+#
+#   docker compose build            # build the image (context: repo root)
+#   docker compose up -d            # start server + client
+#   docker compose ps / logs -f     # status / follow logs
+#   docker compose down             # stop & remove
+#
+# Only one side is needed in most cases:
+#   docker compose up -d server
+#   docker compose up -d client
+#
+# Configuration lives in ./docker/*.toml and is mounted read-only into the
+# containers. The image is built with the `hot-reload` feature, so editing a
+# config file is picked up by the running container without a restart.
+#
+# Optional environment variables (put them in a .env file next to this one):
+#   IMAGE_TAG=...                 tag of the built image; defaults to `local`.
+#                                 `make build` fills this with `git describe
+#                                 --tags` output, so plain `docker compose build`
+#                                 needs this set in .env to match.
+#   FEATURES=default              cargo features used at build time
+#   RUST_LOG=info                 log level of the container
+#   RHOLE_SERVER_CONFIG=...     path of the server config inside the container
+#   RHOLE_CLIENT_CONFIG=...     path of the client config inside the container
+#   SERVER_PORT=2333              host port of the server control port
+#   SERVICE_PORT=5202             host port of the first server-side service
+#                                 (this is the public entry point of the tunnel)
+
+name: rhole
+
+# Shared image definition for every service.
+x-rhole-image: &rhole-image
+  # IMAGE_TAG is overridden by the Makefile with `git describe --tags` output
+  # (e.g. `v0.5.0-17-ga292f7e`). Falls back to `local` for a plain
+  # `docker compose build`.
+  image: rhole:${IMAGE_TAG:-local}
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      FEATURES: ${FEATURES:-default}
+      VERSION: ${VERSION:-${IMAGE_TAG:-local}}
+  environment:
+    RUST_LOG: ${RUST_LOG:-info}
+  restart: unless-stopped
+  volumes:
+    - ./docker:/etc/rhole:ro
+  networks:
+    - rhole
+
+services:
+  # The server side: accepts control connections and exposes the services.
+  #
+  # Port 2333 is the control port (the client connects to it).
+  # Port 5202 is the public entry point of service `foo1`: traffic arriving
+  # here is tunnelled through the client to its `local_addr` target.
+  server:
+    <<: *rhole-image
+    container_name: rhole-server
+    command: ["-s", "${RHOLE_SERVER_CONFIG:-/etc/rhole/server.toml}"]
+    ports:
+      - "${SERVER_PORT:-2333}:2333"
+      - "${SERVICE_PORT:-5202}:5202"
+
+  # The client side: connects to the server and forwards the tunnelled
+  # traffic to the local target service.
+  client:
+    <<: *rhole-image
+    container_name: rhole-client
+    command: ["-c", "${RHOLE_CLIENT_CONFIG:-/etc/rhole/client.toml}"]
+    # Let the client reach services running on the Docker host.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - server
+
+networks:
+  rhole:
+    name: rhole
+    driver: bridge

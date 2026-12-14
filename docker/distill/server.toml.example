@@ -1,0 +1,13 @@
+# Keep the existing service token when applying this configuration remotely.
+[server]
+bind_addr = "0.0.0.0:12333"
+
+[server.transport]
+type = "websocket"
+
+[server.transport.websocket]
+tls = false
+
+[server.services.my_python_http]
+token = "REPLACE_WITH_EXISTING_SERVER_TOKEN"
+bind_addr = "0.0.0.0:15202"
